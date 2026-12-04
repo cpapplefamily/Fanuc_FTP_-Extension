@@ -6,7 +6,10 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 
+## [0.11.2-dev] - 2026-12-04
+
 - Integration tests (`test/integration/`, run by `npm test`) in a fixture workspace: the context-menu Send Descriptions asks for the robot, LS comment diagnostics, Set Description and Update Descriptions finish when their notification is ignored, the comment check before Send This LS File, and `:` / `;` auto-close. `npm run test:unit` runs only the unit tests.
+- Fixed: the LS Verifier reported "MN line must contain a colon" on the `------ ;` line that closes a `POINT_LOGIC` block after a motion instruction. The instructions inside the block are still checked.
 
 ## [0.11.1-dev] - 2026-11-18
 

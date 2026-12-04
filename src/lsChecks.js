@@ -185,4 +185,4 @@ function runChecks(text, rules, options = {}) {
     return issues;
 }
 
-module.exports = { checks, runChecks, remarkLine, instructionColon };
+module.exports = { checks, runChecks, remarkLine, instructionColon, scanCode };
