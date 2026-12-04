@@ -1,5 +1,5 @@
 const defaultRules = require('./lsVerifierRules.json');
-const { checks, runChecks, remarkLine, instructionColon } = require('./lsChecks');
+const { checks, runChecks, remarkLine, instructionColon, scanCode } = require('./lsChecks');
 const path = require('path');
 
 // Version 3 (2026-11-16) split "JMP LBL[n] has no matching label" out of "labels" into its own "jumpTargets" rule.
@@ -87,15 +87,29 @@ function verifyLs(text, rules, options = {}) {
         while (next < lines.length && !lines[next].trim()) next++;
         return next < lines.length && /^\s*:/.test(lines[next]);
     }
+    // A motion with the POINT_LOGIC option is followed by its own numbered instructions, closed by a "------ ;" line
+    // that has no ':' (from a RoboGuide program, p03_pick_conveyor.ls):
+    //    6:J P[100] 75% CNT100 DB    5.0mm,POINT_LOGIC    ;
+    //     1:  R[1:Cycle Time]=1    ;
+    //      ------ ;
+    let pointLogic = false;
     lines.forEach((line, lineNumber) => {
         const marker = /^\s*\/([A-Z]+)(?:\s|$)/.exec(line);
         if (marker) {
             flush();
             section = marker[1];
+            pointLogic = false;
             if (section === 'MN') foundMn = true;
             return;
         }
         if (section !== 'MN' || !line.trim()) return;
+        if (pointLogic && /^\s*-+\s*;\s*$/.test(line)) {
+            flush();
+            pointLogic = false;
+            return;
+        }
+        const colon = instructionColon(line);
+        if (colon >= 0 && /\bPOINT_LOGIC\b/i.test(scanCode(line.slice(colon + 1)).code)) pointLogic = true;
         const remark = remarkLine(Boolean(pending), line);
         if (remark.continuation) pending = undefined;
         else flush();
