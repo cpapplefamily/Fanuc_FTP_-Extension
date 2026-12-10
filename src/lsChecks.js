@@ -1,7 +1,7 @@
 const { validateProgramName } = require('./renameLs');
 const { findInlineComments, inlineCommentMatches } = require('./descriptions');
 
-const checks = ['sections', 'programName', 'delimiters', 'extraColon', 'labels', 'jumpTargets', 'positions', 'motion', 'calls', 'descriptions'];
+const checks = ['sections', 'programName', 'delimiters', 'extraColon', 'labels', 'jumpTargets', 'positions', 'duplicatePositions', 'controlFlow', 'unusedSymbols', 'motion', 'calls', 'descriptions'];
 
 // Robot-exported --eg: remarks wrap at about 80 characters. Continuation lines start
 // with a bare ':' (no line number), and only the last line ends with ';'.
@@ -67,14 +67,19 @@ function runChecks(text, rules, options = {}) {
             code: rule.id, severity: rule.severity || (check === 'calls' ? 'warning' : 'error'),
             message: `${rule.message} ${detail}` });
     }
-    const markers = [], instructions = [], positions = new Set();
+    const markers = [], instructions = [], positions = new Set(), positionLines = new Map();
     let section = '', remarkOpen = false;
     lines.forEach((line, index) => {
         const marker = /^\s*\/([A-Z]+)(?:\s|$)/.exec(line);
         if (marker) { section = marker[1]; remarkOpen = false; markers.push({ name: section, line: index }); return; }
         if (section === 'POS') {
             const position = /^\s*P\[\s*(\d+)(?:\s*:[^\]]*)?\s*\]/.exec(line);
-            if (position) positions.add(Number(position[1]));
+            if (position) {
+                const posNum = Number(position[1]);
+                positions.add(posNum);
+                if (!positionLines.has(posNum)) positionLines.set(posNum, []);
+                positionLines.get(posNum).push(index);
+            }
         }
         if (section !== 'MN' || !line.trim()) return;
         const remark = remarkLine(remarkOpen, line);
@@ -137,22 +142,55 @@ function runChecks(text, rules, options = {}) {
             report('programName', prog.line, `/PROG ${name} does not match ${options.fileName}.`);
         }
     }
-    const labels = new Set();
+    for (const [posNum, lineList] of positionLines) {
+        for (const dupLine of lineList.slice(1)) {
+            report('duplicatePositions', dupLine, `Duplicate P[${posNum}] definition in /POS (first defined at line ${lineList[0] + 1}).`);
+        }
+    }
+    const labels = new Set(), labelLines = new Map();
     for (const instruction of instructions) {
         const label = /^\s*LBL\[\s*(\d+)\s*\]/i.exec(instruction.code);
         if (label) {
             const number = Number(label[1]);
             if (labels.has(number)) report('labels', instruction.line, `Duplicate LBL[${number}].`);
+            else labelLines.set(number, instruction.line);
             labels.add(number);
         }
     }
+    const usedLabels = new Set(), usedPositions = new Set(), controlStack = [];
+    let hasIndirectJump = false;
     for (let i = 0; i < instructions.length; i++) {
         const { code, line } = instructions[i];
+        if (/^\s*IF\b.*\bTHEN\s*(?:;|$)/i.test(code)) {
+            controlStack.push({ kind: 'IF', line, hasElse: false });
+        } else if (/^\s*ELSE\s*;/i.test(code)) {
+            const top = controlStack[controlStack.length - 1];
+            if (!top || top.kind !== 'IF') report('controlFlow', line, 'ELSE without matching IF ... THEN.');
+            else if (top.hasElse) report('controlFlow', line, 'Duplicate ELSE in IF block.');
+            else top.hasElse = true;
+        } else if (/^\s*ENDIF\s*;/i.test(code)) {
+            const top = controlStack[controlStack.length - 1];
+            if (!top) report('controlFlow', line, 'ENDIF without matching IF ... THEN.');
+            else if (top.kind !== 'IF') report('controlFlow', line, `ENDIF cannot close ${top.kind} block opened at line ${top.line + 1}.`);
+            else controlStack.pop();
+        } else if (/^\s*FOR\b/i.test(code)) {
+            controlStack.push({ kind: 'FOR', line });
+        } else if (/^\s*ENDFOR\s*;/i.test(code)) {
+            const top = controlStack[controlStack.length - 1];
+            if (!top) report('controlFlow', line, 'ENDFOR without matching FOR.');
+            else if (top.kind !== 'FOR') report('controlFlow', line, `ENDFOR cannot close ${top.kind} block opened at line ${top.line + 1}.`);
+            else controlStack.pop();
+        }
+        if (/\bJMP\s+LBL\s*\[\s*[^\d\]]/i.test(code)) hasIndirectJump = true;
         for (const jump of code.matchAll(/\bJMP\s+LBL\[\s*(\d+)\s*\]/gi)) {
-            if (!labels.has(Number(jump[1]))) report('jumpTargets', line, `JMP LBL[${jump[1]}] has no matching label.`);
+            const target = Number(jump[1]);
+            usedLabels.add(target);
+            if (!labels.has(target)) report('jumpTargets', line, `JMP LBL[${jump[1]}] has no matching label.`);
         }
         for (const position of code.matchAll(/\bP\[\s*(\d+)\s*(?:,\s*\d+\s*)?\]/gi)) {
-            if (!positions.has(Number(position[1]))) report('positions', line, `P[${position[1]}] is not defined in /POS.`);
+            const posNum = Number(position[1]);
+            usedPositions.add(posNum);
+            if (!positions.has(posNum)) report('positions', line, `P[${position[1]}] is not defined in /POS.`);
         }
         if (options.localPrograms) {
             const local = new Set(options.localPrograms.map(name => name.toUpperCase()));
@@ -181,6 +219,17 @@ function runChecks(text, rules, options = {}) {
             }
             if (!/\b(?:FINE\b|(?:CNT|CR)\s*(?:\d+\b|R\[[^\]]+\]))/i.test(statement)) report('motion', line, 'Motion termination (FINE, CNT, or CR) is missing or not recognized.');
         }
+    }
+    for (const unclosed of controlStack) {
+        report('controlFlow', unclosed.line, `Unclosed ${unclosed.kind} block (missing ${unclosed.kind === 'IF' ? 'ENDIF' : 'ENDFOR'}).`);
+    }
+    if (!hasIndirectJump) {
+        for (const [labelNum, labelLine] of labelLines) {
+            if (!usedLabels.has(labelNum)) report('unusedSymbols', labelLine, `LBL[${labelNum}] is defined but never targeted by JMP.`);
+        }
+    }
+    for (const [posNum, lineList] of positionLines) {
+        if (!usedPositions.has(posNum)) report('unusedSymbols', lineList[0], `P[${posNum}] is defined in /POS but never used in /MN.`);
     }
     return issues;
 }
