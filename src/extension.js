@@ -5,6 +5,7 @@ const os = require('os');
 const fs = require('fs');
 const { createRenameLsCommand } = require('./renameLs');
 const { registerLsVerifier } = require('./lsVerifier');
+const { registerDescriptionCompletion } = require('./descriptionCompletion');
 const {
     IP_PATTERN, OTHER_OPTION, cleanRecentIps, addRecentIp, isValidPort, getProjectIpsPath,
     readProjectConfig, saveProjectRecentIp, saveProjectRobot, ensureProjectFile, buildIpOptions, folderChoices, robotForPath
@@ -376,6 +377,10 @@ async function activate(context) {
     });
 
     registerDescriptionHints(context);
+    registerDescriptionCompletion(vscode, context, {
+        descriptionSourcesFor,
+        readMergedDescriptions
+    });
 
     const listLsFilesAndInsert_Function = vscode.commands.registerCommand(
         "extension.listLsFilesAndInsert",
