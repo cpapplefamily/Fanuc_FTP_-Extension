@@ -6,6 +6,7 @@ const fs = require('fs');
 const { createRenameLsCommand } = require('./renameLs');
 const { registerLsVerifier } = require('./lsVerifier');
 const { registerLsNavigation } = require('./lsNavigation');
+const { registerLsReferences, findWritesForKey, formatWriteHoverMarkdown } = require('./lsReferences');
 const {
     IP_PATTERN, OTHER_OPTION, cleanRecentIps, addRecentIp, isValidPort, getProjectIpsPath,
     readProjectConfig, saveProjectRecentIp, saveProjectRobot, ensureProjectFile, buildIpOptions, folderChoices, robotForPath
@@ -380,8 +381,14 @@ async function activate(context) {
     registerLsNavigation(vscode, context, {
         descriptionsFor: descriptionTextsFor,
         descriptionSourcesFor,
-        readMergedDescriptions
+        readMergedDescriptions,
+        findWritesForHover: async (document, key, token) => {
+            const writes = await findWritesForKey(vscode, document, key, token);
+            const workspaceRoot = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath;
+            return formatWriteHoverMarkdown(writes, workspaceRoot);
+        }
     });
+    registerLsReferences(vscode, context);
 
     const listLsFilesAndInsert_Function = vscode.commands.registerCommand(
         "extension.listLsFilesAndInsert",

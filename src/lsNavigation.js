@@ -967,7 +967,7 @@ function registerLsNavigation(vscode, context, hooks = {}) {
     });
 
     const hoverProvider = vscode.languages.registerHoverProvider('fanuctp', {
-        provideHover(document, position) {
+        provideHover(document, position, token) {
             const text = document.getText();
             const symbol = findSymbolAtPosition(text, position.line, position.character);
             if (!symbol) {
@@ -998,27 +998,42 @@ function registerLsNavigation(vscode, context, hooks = {}) {
                 }
 
                 const entry = descriptions?.get(symbol.key);
-                if (!entry) {
-                    return undefined;
-                }
+                const buildHover = (writesMarkdown) => {
+                    if (!entry && !writesMarkdown) {
+                        return undefined;
+                    }
+                    const sections = [];
+                    if (entry) {
+                        let sourceText;
+                        if (sources?.workspaceRoot) {
+                            const relative = filePath => path.relative(sources.workspaceRoot, filePath).split(path.sep).join('/');
+                            const isShared = entry.source === 'shared';
+                            sourceText = isShared
+                                ? `shared (${relative(sources.sharedPath)})`
+                                : `${sources.robot?.name || 'Robot'} (${relative(sources.robotPath)})`;
+                        } else {
+                            sourceText = entry.source === 'shared' ? 'shared' : 'robot';
+                        }
 
-                let sourceText;
-                if (sources?.workspaceRoot) {
-                    const relative = filePath => path.relative(sources.workspaceRoot, filePath).split(path.sep).join('/');
-                    const isShared = entry.source === 'shared';
-                    sourceText = isShared
-                        ? `shared (${relative(sources.sharedPath)})`
-                        : `${sources.robot?.name || 'Robot'} (${relative(sources.robotPath)})`;
-                } else {
-                    sourceText = entry.source === 'shared' ? 'shared' : 'robot';
-                }
+                        const editArgs = encodeURIComponent(JSON.stringify([document.uri.toString(), symbol.key]));
+                        sections.push(`**${symbol.key}** ${entry.text}\n\nFrom ${sourceText} · [Edit description](command:extension.setDescription?${editArgs})`);
+                    } else {
+                        sections.push(`**${symbol.key}**`);
+                    }
 
-                const editArgs = encodeURIComponent(JSON.stringify([document.uri.toString(), symbol.key]));
-                const md = new vscode.MarkdownString(
-                    `**${symbol.key}** ${entry.text}\n\nFrom ${sourceText} · [Edit description](command:extension.setDescription?${editArgs})`
-                );
-                md.isTrusted = { enabledCommands: ['extension.setDescription'] };
-                return new vscode.Hover(md, range);
+                    if (writesMarkdown) {
+                        sections.push(writesMarkdown);
+                    }
+
+                    const md = new vscode.MarkdownString(sections.join('\n\n---\n\n'));
+                    md.isTrusted = { enabledCommands: ['extension.setDescription'] };
+                    return new vscode.Hover(md, range);
+                };
+
+                if (!hooks.findWritesForHover) {
+                    return buildHover('');
+                }
+                return Promise.resolve(hooks.findWritesForHover(document, symbol.key, token)).then(buildHover);
             }
 
             return undefined;
