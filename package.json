@@ -24,7 +24,10 @@
     "onCommand:extension.openUserSnippets",
     "onCommand:extension.openProjectSnippets",
     "onCommand:extension.selectExternalSnippets",
-    "onCommand:extension.clearExternalSnippets"
+    "onCommand:extension.clearExternalSnippets",
+    "workspaceContains:**/.vscode/robot-ftp.json",
+    "onCommand:extension.selectActiveRobot",
+    "onCommand:extension.quickUpload"
   ],
   "main": "./src/extension.js",
   "contributes": {
@@ -119,6 +122,19 @@
         "enablement": "explorerResourceIsFolder"
       },
       {
+        "command": "extension.selectActiveRobot",
+        "title": "Robot FTP: Select Active Robot"
+      },
+      {
+        "command": "extension.quickUpload",
+        "title": "Quick Upload to Robot",
+        "icon": {
+          "light": "./src/images/icon-light.png",
+          "dark": "./src/images/icon-dark.png"
+        },
+        "enablement": "explorerResourceIsFolder || resourceExtname =~ /\\.ls$/i"
+      },
+      {
         "command": "extension.downloadAllFiles",
         "title": "Get ALL Files from Robot"
       },
@@ -144,6 +160,19 @@
         "enablement": "explorerResourceIsFolder"
       },
       {
+        "command": "extension.selectActiveRobot",
+        "title": "Robot FTP: Select Active Robot"
+      },
+      {
+        "command": "extension.quickUpload",
+        "title": "Quick Upload to Robot",
+        "icon": {
+          "light": "./src/images/icon-light.png",
+          "dark": "./src/images/icon-dark.png"
+        },
+        "enablement": "explorerResourceIsFolder || resourceExtname =~ /\\.ls$/i"
+      },
+      {
         "command": "extension.editDescriptions",
         "title": "Edit Descriptions"
       },
@@ -151,6 +180,19 @@
         "command": "extension.createDescriptionsFromBackup",
         "title": "Create Descriptions from Backup",
         "enablement": "explorerResourceIsFolder"
+      },
+      {
+        "command": "extension.selectActiveRobot",
+        "title": "Robot FTP: Select Active Robot"
+      },
+      {
+        "command": "extension.quickUpload",
+        "title": "Quick Upload to Robot",
+        "icon": {
+          "light": "./src/images/icon-light.png",
+          "dark": "./src/images/icon-dark.png"
+        },
+        "enablement": "explorerResourceIsFolder || resourceExtname =~ /\\.ls$/i"
       },
       {
         "command": "extension.getDescriptionsFromRobot",
@@ -175,6 +217,12 @@
         "key": "ctrl+shift+l",
         "mac": "cmd+shift+l",
         "when": "editorTextFocus"
+      },
+      {
+        "command": "extension.quickUpload",
+        "key": "ctrl+alt+u",
+        "mac": "cmd+alt+u",
+        "when": "(editorTextFocus && editorLangId == fanuctp) || (filesExplorerFocus && (explorerResourceIsFolder || resourceExtname =~ /\\.ls$/i))"
       }
     ],
     "colors": [
@@ -344,6 +392,10 @@
         {
           "command": "extension.uploadFolderToRobot",
           "group": "1_send@2"
+        },
+        {
+          "command": "extension.quickUpload",
+          "group": "1_send@3"
         }
       ],
       "MNAutomation.get": [
