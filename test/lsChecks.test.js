@@ -42,7 +42,7 @@ suite('LS advanced checks', () => {
         assert.deepStrictEqual(check(program(''), { fileName: 'main.ls' }), []);
     });
     test('reports unbalanced delimiters but ignores comment and string contents', () => {
-        assert.deepStrictEqual(check(program('1: ! CALL MISSING [ ( " ;\n2: MESSAGE["JMP LBL[99] ("] ;\n3: LBL[1:Operator\'s home] ;')), []);
+        assert.deepStrictEqual(check(program('1: ! CALL MISSING [ ( " ;\n2: MESSAGE["JMP LBL[99] ("] ;\n3: LBL[1:Operator\'s home] ;')).filter(issue => issue.code !== 'unusedSymbols'), []);
         for (const line of ['1: R[1=2 ;', '1: IF (R[1]=2,JMP LBL[1] ;', '1: MESSAGE["oops] ;', '1: R[1)=0 ;']) {
             assert.ok(check(program(line)).some(issue => issue.code === 'delimiters'));
         }
@@ -124,10 +124,10 @@ suite('LS advanced checks', () => {
     test('jumpTargets has its own severity and on/off setting, separate from labels', () => {
         const text = program('1: LBL[1] ;\n2: LBL[1] ;\n10: JMP LBL[404] ;');
         const withSeverity = severity => advanced.map(rule => rule.check === 'jumpTargets' ? { ...rule, severity } : rule);
-        const asWarning = verifyLs(text, withSeverity('warning'), { fileName: 'MAIN.LS' });
+        const asWarning = verifyLs(text, withSeverity('warning'), { fileName: 'MAIN.LS' }).filter(issue => issue.code !== 'unusedSymbols');
         assert.deepStrictEqual(asWarning.map(issue => [issue.code, issue.severity]), [['labels', 'error'], ['jumpTargets', 'warning']]);
         const off = advanced.map(rule => rule.check === 'jumpTargets' ? { ...rule, enabled: false } : rule);
-        assert.deepStrictEqual(verifyLs(text, off, { fileName: 'MAIN.LS' }).map(issue => issue.code), ['labels']);
+        assert.deepStrictEqual(verifyLs(text, off, { fileName: 'MAIN.LS' }).filter(issue => issue.code !== 'unusedSymbols').map(issue => issue.code), ['labels']);
     });
     test('checks P definitions but leaves PR and indirect P references unresolved', () => {
         const issues = check(program('1: R[1]=P[9,1] ;\n2: PR[99]=P[2] ;\n3: PR[1]=P[R[1]] ;', 'P[2]{\n};'));
@@ -214,5 +214,60 @@ suite('LS advanced checks', () => {
         assert.deepStrictEqual(upgraded.rules.find(rule => rule.check === 'descriptions'),
             { id: 'descriptions', enabled: true, check: 'descriptions', severity: 'warning', message: 'LS descriptions:' });
         assert.strictEqual(upgraded.rules.find(rule => rule.id === 'motion').severity, 'error');
+    });
+
+    test('controlFlow: validates IF/ELSE/ENDIF and FOR/ENDFOR nesting without false positives on single-line IF or SELECT ELSE', () => {
+        const valid = [
+            '1: IF R[1]=1,CALL SUB ;',
+            '2: SELECT R[1]=1,JMP LBL[1] ;',
+            '3:        ELSE,JMP LBL[1] ;',
+            '4: IF DI[1]=ON THEN ;',
+            '5:   FOR R[2]=1 TO 5 ;',
+            '6:   ENDFOR ;',
+            '7: ELSE ;',
+            '8: ENDIF ;',
+            '9: LBL[1] ;'
+        ].join('\n');
+        assert.deepStrictEqual(check(program(valid), { localPrograms: ['SUB'] }).filter(i => i.code === 'controlFlow'), []);
+
+        const broken = [
+            '1: ELSE ;',
+            '2: ENDIF ;',
+            '3: ENDFOR ;',
+            '4: IF DI[1]=ON THEN ;',
+            '5:   FOR R[2]=1 TO 5 ;',
+            '6:   ENDIF ;'
+        ].join('\n');
+        const issues = check(program(broken)).filter(i => i.code === 'controlFlow');
+        assert.strictEqual(issues.length, 6);
+        assert.ok(issues[0].message.includes('ELSE without matching IF'));
+        assert.ok(issues[1].message.includes('ENDIF without matching IF'));
+        assert.ok(issues[2].message.includes('ENDFOR without matching FOR'));
+        assert.ok(issues[3].message.includes('ENDIF cannot close FOR block'));
+        assert.ok(issues[4].message.includes('Unclosed IF block'));
+        assert.ok(issues[5].message.includes('Unclosed FOR block'));
+    });
+
+    test('duplicatePositions: reports duplicate P[n] definitions in /POS', () => {
+        const pos = 'P[1:Home]{\n};\nP[2]{\n};\nP[1:Duplicate]{\n};';
+        const mn = '1:J P[1] 50% FINE ;\n2:J P[2] 50% FINE ;';
+        const issues = check(program(mn, pos)).filter(i => i.code === 'duplicatePositions');
+        assert.strictEqual(issues.length, 1);
+        assert.strictEqual(issues[0].severity, 'error');
+        assert.ok(issues[0].message.includes('Duplicate P[1] definition in /POS'));
+    });
+
+    test('unusedSymbols: warns on unused LBL[n] and P[n] unless indirect jump is present', () => {
+        const pos = 'P[1]{\n};\nP[2]{\n};';
+        const mn = '1:J P[1] 50% FINE ;\n2: LBL[10] ;\n3: LBL[20] ;\n4: JMP LBL[10] ;';
+        const issues = check(program(mn, pos)).filter(i => i.code === 'unusedSymbols');
+        assert.strictEqual(issues.length, 2);
+        assert.ok(issues.every(i => i.severity === 'warning'));
+        assert.ok(issues.some(i => i.message.includes('LBL[20]')));
+        assert.ok(issues.some(i => i.message.includes('P[2]')));
+
+        // Indirect JMP LBL[R[1]] suppresses unused label warnings
+        const indirectMn = '1: LBL[20] ;\n2: JMP LBL[R[1]] ;';
+        assert.deepStrictEqual(check(program(indirectMn)).filter(i => i.code === 'unusedSymbols'), []);
     });
 });
