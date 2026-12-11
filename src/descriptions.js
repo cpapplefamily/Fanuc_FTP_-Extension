@@ -180,7 +180,7 @@ const MIN_CUT_OFF_LENGTH = 12;
 
 /** True when an inline comment agrees with a description: the same text, or a long comment the robot cut short. */
 function inlineCommentMatches(comment, description) {
-    if (typeof description !== 'string') {
+    if (typeof comment !== 'string' || typeof description !== 'string') {
         return false;
     }
     return description === comment || (comment.length >= MIN_CUT_OFF_LENGTH && description.startsWith(comment));
