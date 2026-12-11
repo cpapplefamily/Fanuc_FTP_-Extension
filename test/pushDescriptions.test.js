@@ -32,6 +32,20 @@ suite('Push Descriptions Test Suite', () => {
         assert.strictEqual(plan.unchanged, 1);
     });
 
+    test('treats controller-truncated 12+ char descriptions as unchanged, while still sending shorter prefixes', () => {
+        const local = new Map([
+            ['PR[30]', 'J12_Off_StartFueg'],
+            ['DO[5]', 'Clamp Open']
+        ]);
+        const robot = new Map([
+            ['PR[30]', 'J12_Off_StartFue'],
+            ['DO[5]', 'Clamp']
+        ]);
+        const plan = planDescriptionPush(local, robot);
+        assert.strictEqual(plan.unchanged, 1);
+        assert.deepStrictEqual(plan.send.map(item => item.key), ['DO[5]']);
+    });
+
     test('builds the ComSet URL with an encoded comment and optional port', () => {
         const item = { text: 'Part #1 & 2', index: 2, code: 8 };
         assert.strictEqual(comSetUrl('10.0.0.1', 80, item), 'http://10.0.0.1/karel/ComSet?sComment=Part%20%231%20%26%202&sIndx=2&sFc=8');
