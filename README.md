@@ -12,7 +12,7 @@ This Visual Studio Code extension allows you to interact with a Fanuc robot via 
 - Show byte-level progress while large files are downloading.
 
 ### Upload Files:
-- Upload individual files or folders to the robot.
+- Upload individual files or folders to the robot, or use **Quick Upload** (`Ctrl+Alt+U` / `Cmd+Alt+U`) to send directly to the active robot shown in the status bar.
 - Before anything is sent, every LS file is checked with the LS verifier. **Critical** findings block the upload. If a file has errors, you choose **Send with Errors** or cancel; files with errors may fail to load on the robot. Warnings do not stop the upload.
 - Show byte-level progress while large files are uploading.
 
@@ -156,6 +156,15 @@ Every check in the rules file works the same way: `"severity"` is `"critical"`, 
 
 The check uses the same rules as **Verify LS File** (edit them with **Edit LS Verifier Rules**). If no rules are enabled, the check is skipped.
 
+### Active robot & Quick Upload
+
+- **Status-bar active robot indicator:** the bottom-left status bar displays the active robot (`Select Robot` when none is chosen yet, or `<name> (<ip>)` / `<ip>`). Click it—or run **Robot FTP: Select Active Robot** from the Command Palette—to choose or switch the active robot. Any FTP download or upload also remembers the chosen robot as active, and updates to `.vscode/robot-ftp.json` keep its IP and port up to date.
+- **Quick Upload (`Ctrl+Alt+U` / `Cmd+Alt+U`):** press `Ctrl+Alt+U` (`Cmd+Alt+U` on Mac) while editing an `.ls` file or with an `.ls` file or folder selected in Explorer, or right-click and choose **MNAutomation → Send to Robot → Quick Upload to Robot**.
+  - Unsaved changes in the active `.ls` editor are saved automatically before uploading.
+  - The LS verifier runs before connecting, just like **Send This LS File** / **Send Folder**.
+  - Uploads straight to the active robot without re-opening the robot picker (if no active robot is selected yet, you are prompted once and it is remembered for next time).
+  - To change the shortcut, open VS Code **Keyboard Shortcuts** and search for `Quick Upload to Robot` (`extension.quickUpload`).
+
 ### Rename an LS program
 
 Right-click an `.ls` or `.LS` file in Explorer and choose **MNAutomation → Rename LS File**. Enter a name without the extension. Names may contain 1–36 letters, numbers, or underscores, cannot start with a number, and cannot use reserved names such as `CON`, `NUL`, `COM1`, or `LPT1`. This targets newer FANUC controllers supporting 36-character names; older controllers may require shorter names.
@@ -181,17 +190,23 @@ Naming rules: [FANUC R-30iB operator's manual, section 4.1.1](https://robochalle
 5. **`extension.uploadFolderToRobot`**
    - Uploads an entire folder to the robot.
 
-6. **`extension.editDescriptions`** (MNAutomation → Descriptions → **Edit Descriptions**)
+6. **`extension.quickUpload`** (MNAutomation → Send to Robot → **Quick Upload to Robot**, `Ctrl+Alt+U` / `Cmd+Alt+U`)
+   - Uploads the active `.ls` file or selected Explorer `.ls` file / folder directly to the active robot.
+
+7. **`extension.selectActiveRobot`** (**Robot FTP: Select Active Robot**)
+   - Selects the active robot shown in the status bar for Quick Upload.
+
+8. **`extension.editDescriptions`** (MNAutomation → Descriptions → **Edit Descriptions**)
    - Opens the descriptions file for the robot of the selected folder, the shared file, or another robot's file. Creates the file with a `Key,Description` header if it does not exist.
 
-7. **`extension.getDescriptionsFromRobot`** (MNAutomation → Descriptions → **Get Descriptions from Robot**)
+9. **`extension.getDescriptionsFromRobot`** (MNAutomation → Descriptions → **Get Descriptions from Robot**)
    - Connects to the robot, downloads only its I/O and register comment files, and saves the comments to a descriptions file. See [Create descriptions from the robot](#create-descriptions-from-the-robot).
 
    **`extension.createDescriptionsFromBackup`** (MNAutomation → Descriptions → **Create Descriptions from Backup**)
    - Does the same from a backup folder you already downloaded.
 
-8. **`extension.listLsFilesAndInsert`**
-   - Lists `.ls` files in the current directory and allows the user to insert the file name into the active editor.
+10. **`extension.listLsFilesAndInsert`**
+    - Lists `.ls` files in the current directory and allows the user to insert the file name into the active editor.
 
 ## I/O and Register Descriptions
 
