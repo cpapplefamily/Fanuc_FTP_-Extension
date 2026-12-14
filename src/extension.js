@@ -5,6 +5,7 @@ const os = require('os');
 const fs = require('fs');
 const { createRenameLsCommand } = require('./renameLs');
 const { registerLsVerifier } = require('./lsVerifier');
+const { registerLsNavigation } = require('./lsNavigation');
 const {
     IP_PATTERN, OTHER_OPTION, cleanRecentIps, addRecentIp, isValidPort, getProjectIpsPath,
     readProjectConfig, saveProjectRecentIp, saveProjectRobot, ensureProjectFile, buildIpOptions, folderChoices, robotForPath
@@ -376,6 +377,11 @@ async function activate(context) {
     });
 
     registerDescriptionHints(context);
+    registerLsNavigation(vscode, context, {
+        descriptionsFor: descriptionTextsFor,
+        descriptionSourcesFor,
+        readMergedDescriptions
+    });
 
     const listLsFilesAndInsert_Function = vscode.commands.registerCommand(
         "extension.listLsFilesAndInsert",
@@ -723,8 +729,6 @@ function updateDescriptionDecorations(editor) {
     const robotDecorations = [];
     const sharedDecorations = [];
     if (descriptions.size > 0) {
-        const workspaceRoot = sources.workspaceRoot;
-        const relative = filePath => path.relative(workspaceRoot, filePath).split(path.sep).join('/');
         for (let line = 0; line < editor.document.lineCount; line++) {
             for (const found of findDescriptionKeys(editor.document.lineAt(line).text)) {
                 const entry = descriptions.get(found.key);
@@ -732,18 +736,9 @@ function updateDescriptionDecorations(editor) {
                     continue;
                 }
                 const isShared = entry.source === 'shared';
-                const sourceText = isShared
-                    ? `shared (${relative(sources.sharedPath)})`
-                    : `${sources.robot.name} (${relative(sources.robotPath)})`;
-                const editArgs = encodeURIComponent(JSON.stringify([editor.document.uri.toString(), found.key]));
-                const hover = new vscode.MarkdownString(
-                    `**${found.key}** ${entry.text}\n\nFrom ${sourceText} · [Edit description](command:extension.setDescription?${editArgs})`
-                );
-                hover.isTrusted = { enabledCommands: ['extension.setDescription'] };
                 const decoration = {
                     range: new vscode.Range(line, found.start, line, found.end),
-                    renderOptions: { after: { contentText: ` ${entry.text}` } },
-                    hoverMessage: hover
+                    renderOptions: { after: { contentText: ` ${entry.text}` } }
                 };
                 (isShared ? sharedDecorations : robotDecorations).push(decoration);
             }

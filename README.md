@@ -16,6 +16,11 @@ This Visual Studio Code extension allows you to interact with a Fanuc robot via 
 - Before anything is sent, every LS file is checked with the LS verifier. **Critical** findings block the upload. If a file has errors, you choose **Send with Errors** or cancel; files with errors may fail to load on the robot. Warnings do not stop the upload.
 - Show byte-level progress while large files are uploading.
 
+### LS Navigation, Hover, and Outline:
+- **Go to Definition (`F12` / `Ctrl+Click`):** jump from `P[n]` to `/POS`, `JMP LBL[n]` to `LBL[n]`, and `CALL <PROG>` / `RUN <PROG>` to the target `.ls` file.
+- **Hover tooltips:** preview `/POS` coordinates on `P[n]` references and view/edit CSV descriptions on I/O and register references.
+- **Document Outline:** browse `/PROG`, `/ATTR`, `/MN` (with nested labels and calls), and `/POS` in the Outline view or with `Ctrl+Shift+O`.
+
 ### I/O and Register Descriptions:
 - Show a description after `DI`, `DO`, `RI`, `RO`, `AI`, `AO`, `GI`, `GO`, `UI`, `UO`, `R`, `PR`, `SR`, and `F` references, e.g. `DO[1 Clamp closed]`.
 - One CSV file per named robot, plus an optional shared file for all robots. **Tan** descriptions come from the robot's own file and **pink** descriptions come from the shared file (see [What the colors mean](#what-the-colors-mean)).
@@ -155,6 +160,20 @@ Every check in the rules file works the same way: `"severity"` is `"critical"`, 
 - The issues stay in the Problems panel either way.
 
 The check uses the same rules as **Verify LS File** (edit them with **Edit LS Verifier Rules**). If no rules are enabled, the check is skipped.
+
+### LS navigation, hover, and outline
+
+When editing an `.ls` file:
+
+- **Go to Definition (`F12` or `Ctrl+Click`):**
+  - `P[n]` in `/MN` jumps to its `P[n]{ ... }` definition in `/POS`.
+  - `JMP LBL[n]` jumps to the matching `LBL[n]` definition in `/MN`.
+  - `CALL <PROG>` or `RUN <PROG>` opens the matching `.ls` file at its `/PROG` header. Search order: the current file's folder first, then the current robot's folder/backup tree, then anywhere else in the workspace.
+- **Hover tooltips:**
+  - Hover over `P[n]` in `/MN` to preview its comment, `UF`/`UT`/`CONFIG`, and coordinates from `/POS`.
+  - Hover over an I/O or register reference (`DI`, `DO`, `RI`, `RO`, `AI`, `AO`, `GI`, `GO`, `UI`, `UO`, `R`, `PR`, `SR`, `F`) to see its description, which CSV file it comes from (the robot's file or `shared.csv`), and an **Edit description** link.
+- **Document Outline (`Ctrl+Shift+O` / Outline view):**
+  - Shows `/PROG` (with the program name), `/ATTR` (with the program comment), `/MN` (with `LBL[n]` labels and `CALL`/`RUN` instructions nested inside), and `/POS`.
 
 ### Rename an LS program
 
