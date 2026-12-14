@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "rules": [
     {
       "id": "mn-colon",
@@ -88,6 +88,27 @@
       "check": "descriptions",
       "severity": "warning",
       "message": "LS descriptions:"
+    },
+    {
+      "id": "controlFlow",
+      "enabled": true,
+      "check": "controlFlow",
+      "severity": "error",
+      "message": "LS control flow:"
+    },
+    {
+      "id": "duplicatePositions",
+      "enabled": true,
+      "check": "duplicatePositions",
+      "severity": "error",
+      "message": "LS duplicate positions:"
+    },
+    {
+      "id": "unusedSymbols",
+      "enabled": true,
+      "check": "unusedSymbols",
+      "severity": "warning",
+      "message": "LS unused symbols:"
     }
   ]
 }
