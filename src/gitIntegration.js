@@ -173,7 +173,7 @@ async function offerCommit({ git, ui, settings, result, now }) {
 
     const defaultMessage = buildCommitMessage(settings.messageTemplate, messageVars(result, repo.root, toCommit.length, now));
     const message = await ui.input({
-        prompt: `Commit ${toCommit.length} file(s) from "${result.operation}" to ${repo.branch() || 'the current branch'}. Press Esc to skip.`,
+        prompt: `Commit ${toCommit.length} file(s) from "${result.operation}" to ${repo.branch() || 'the current branch'}.`,
         value: defaultMessage,
         validateInput: value => value.trim() ? null : 'Enter a commit message, or press Esc to skip.'
     });
