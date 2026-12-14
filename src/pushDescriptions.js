@@ -1,4 +1,5 @@
 const http = require('http');
+const { withRetry, isTransientNetworkError } = require('./transferHelpers');
 
 /**
  * Sends I/O and register comments to a robot through the controller's built-in KAREL web program ComSet:
@@ -73,19 +74,31 @@ function comSetError(statusCode, body) {
     return undefined;
 }
 
-/** Sends one comment. Resolves undefined on success, or an error message. */
-function sendComment(host, port, item, timeoutMs = 5000, get = http.get) {
-    return new Promise(resolve => {
+/** Sends one comment once. Resolves undefined on success, or an Error/string message on failure. */
+function sendCommentOnce(host, port, item, timeoutMs = 5000, get = http.get) {
+    return new Promise((resolve, reject) => {
         const request = get(comSetUrl(host, port, item), { timeout: timeoutMs }, response => {
             let body = '';
             response.setEncoding('latin1');
             response.on('data', chunk => { body += chunk; });
             response.on('end', () => resolve(comSetError(response.statusCode, body)));
-            response.on('error', error => resolve(error.message));
+            response.on('error', error => reject(error));
         });
         request.on('timeout', () => request.destroy(new Error(`No answer from http://${host}${port && port !== 80 ? `:${port}` : ''} after ${timeoutMs} ms. Check the robot's web server and HTTP port.`)));
-        request.on('error', error => resolve(error.message));
+        request.on('error', error => reject(error));
     });
+}
+
+/** Sends one comment, retrying transient network/timeout errors. Resolves undefined on success, or an error message. */
+async function sendComment(host, port, item, timeoutMs = 5000, get = http.get, retries = 1) {
+    try {
+        return await withRetry(
+            () => sendCommentOnce(host, port, item, timeoutMs, get),
+            { retries, delayMs: 150, shouldRetry: isTransientNetworkError }
+        );
+    } catch (error) {
+        return error.message;
+    }
 }
 
 module.exports = {
