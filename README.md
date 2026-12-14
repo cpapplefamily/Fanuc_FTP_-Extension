@@ -18,6 +18,7 @@ This Visual Studio Code extension allows you to interact with a Fanuc robot via 
 
 ### I/O and Register Descriptions:
 - Show a description after `DI`, `DO`, `RI`, `RO`, `AI`, `AO`, `GI`, `GO`, `UI`, `UO`, `R`, `PR`, `SR`, and `F` references, e.g. `DO[1 Clamp closed]`.
+- Autocomplete I/O and register references by index or description text when typing `DO[`, `DI[`, `R[`, `PR[`, etc., using `shared.csv` and `<robot>.csv`.
 - One CSV file per named robot, plus an optional shared file for all robots. **Tan** descriptions come from the robot's own file and **pink** descriptions come from the shared file (see [What the colors mean](#what-the-colors-mean)).
 - Descriptions reload automatically when the CSV files are saved.
 
