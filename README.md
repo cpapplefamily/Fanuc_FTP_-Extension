@@ -138,6 +138,11 @@ Lines that start with `:` and have no line number, such as `   :  !-----MAIN PRO
 
 Every check in the rules file works the same way: `"severity"` is `"critical"`, `"error"` or `"warning"` (see [Severity levels](#severity-levels)), and `"enabled"` turns it on or off.
 
+Additional built-in LS checks (configurable in `lsVerifierRules.json`):
+- **`controlFlow`** (`error`): verifies `IF ... THEN` / `ELSE` / `ENDIF` and `FOR` / `ENDFOR` nesting and closing.
+- **`duplicatePositions`** (`error`): flags duplicate `P[n]` definitions in `/POS`.
+- **`unusedSymbols`** (`warning`): warns on `LBL[n]` definitions without a `JMP` target (skipped when indirect jumps are used) and `/POS` `P[n]` entries not referenced in `/MN`.
+
 ### Check before upload
 
 **Send This LS File** and **Send Folder** run the LS verifier on every LS file before connecting to the robot (the saved file, which is what gets sent).
