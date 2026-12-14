@@ -16,6 +16,10 @@ This Visual Studio Code extension allows you to interact with a Fanuc robot via 
 - Before anything is sent, every LS file is checked with the LS verifier. **Critical** findings block the upload. If a file has errors, you choose **Send with Errors** or cancel; files with errors may fail to load on the robot. Warnings do not stop the upload.
 - Show byte-level progress while large files are uploading.
 
+### LS Cross-References & Read/Write Navigation:
+- **Cross-References (`Shift+F12`) & Read/Write Highlighting:** find all project-wide uses of I/Os, registers (`PR[n]`, `R[n]`, `DO[n]`, …), and `CALL <PROG>` (or file-local `P[n]` / `LBL[n]`), with automatic Read vs. Write highlighting, **Robot FTP: Find Writes / References** (`Ctrl+Alt+R` / `Cmd+Alt+R`), **Robot FTP: Go to Write / Read Access** (`Ctrl+Alt+G` / `Cmd+Alt+G`, jumps from Read → Write or Write → Read), and **Go to Previous / Next Usage** (`Ctrl+Shift+F` / `Ctrl+Shift+G`).
+- **Hover write-access preview:** hover over registers or I/Os (`PR[n]`, `R[n]`, `DO[n]`, …) to see **Written at** locations across the project with clickable links.
+
 ### I/O and Register Descriptions:
 - Show a description after `DI`, `DO`, `RI`, `RO`, `AI`, `AO`, `GI`, `GO`, `UI`, `UO`, `R`, `PR`, `SR`, and `F` references, e.g. `DO[1 Clamp closed]`.
 - One CSV file per named robot, plus an optional shared file for all robots. **Tan** descriptions come from the robot's own file and **pink** descriptions come from the shared file (see [What the colors mean](#what-the-colors-mean)).
