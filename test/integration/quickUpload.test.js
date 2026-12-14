@@ -264,4 +264,28 @@ suite('Status-Bar Robot Indicator & Quick Upload (integration)', () => {
         assert.strictEqual(ftpCalls.access.length, 0);
         await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
     });
+
+    test('quickDownload command is registered and downloads active .ls file without picker when active robot is set', async () => {
+        const commands = await vscode.commands.getCommands(true);
+        assert.ok(commands.includes('extension.quickDownload'), 'extension.quickDownload should be registered');
+
+        await api.activeRobot.setActiveRobot({ name: 'TestBot', ip: '192.168.10.1', port: 21 });
+        const ftpCalls = stubFtp();
+        stub(ftp.Client.prototype, 'list', async () => [{ name: 'NAV.LS', isFile: true, size: 123 }]);
+        const downloaded = [];
+        stub(ftp.Client.prototype, 'downloadTo', async (localPath, remoteName) => {
+            downloaded.push({ localPath, remoteName });
+        });
+        stubPrompts();
+
+        const navDoc = await vscode.workspace.openTextDocument(robotFileUri('NAV.LS'));
+        await vscode.window.showTextDocument(navDoc);
+        await vscode.commands.executeCommand('extension.quickDownload');
+
+        assert.strictEqual(calls.quickPick.length, 0, 'does not prompt for robot when active robot is set');
+        assert.strictEqual(ftpCalls.access.length, 1);
+        assert.strictEqual(downloaded.length, 1);
+        assert.strictEqual(downloaded[0].remoteName, 'NAV.LS');
+        assert.strictEqual(downloaded[0].localPath, robotFileUri('NAV.LS').fsPath);
+    });
 });

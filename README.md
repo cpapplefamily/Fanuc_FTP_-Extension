@@ -8,7 +8,7 @@ This Visual Studio Code extension allows you to interact with a Fanuc robot via 
 ### Download Files:
 - Download all files from the robot.
 - Download `.ls` files from the robot.
-- Update files from the robot into a selected folder.
+- Update files from the robot into a selected folder, or use **Quick Download** (`Ctrl+Alt+D` / `Cmd+Alt+D`) to pull the active `.ls` file or folder directly from the active robot shown in the status bar.
 - Show byte-level progress while large files are downloading.
 
 ### Upload Files:
@@ -164,6 +164,8 @@ The check uses the same rules as **Verify LS File** (edit them with **Edit LS Ve
   - The LS verifier runs before connecting, just like **Send This LS File** / **Send Folder**.
   - Uploads straight to the active robot without re-opening the robot picker (if no active robot is selected yet, you are prompted once and it is remembered for next time).
   - To change the shortcut, open VS Code **Keyboard Shortcuts** and search for `Quick Upload to Robot` (`extension.quickUpload`).
+- **Quick Download (`Ctrl+Alt+D` / `Cmd+Alt+D`):** press `Ctrl+Alt+D` (`Cmd+Alt+D` on Mac) while editing an `.ls` file or with an `.ls` file or folder selected in Explorer, or right-click and choose **MNAutomation → Get from Robot → Quick Download from Robot**.
+  - Downloads the active `.ls` file directly to its local path (or updates matching `.ls` files in the selected folder) from the active robot without opening a folder picker or IP prompt.
 
 ### Rename an LS program
 
