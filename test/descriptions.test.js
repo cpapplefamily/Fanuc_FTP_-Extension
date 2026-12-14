@@ -101,6 +101,14 @@ suite('I/O and register descriptions', () => {
         assert.deepStrictEqual(pick('   3:  R[10:Pick Number]=GI[1:Part ID] ;').map(item => [item[0], item[1]]), [['R[10]', 'Pick Number'], ['GI[1]', 'Part ID']]);
         assert.deepStrictEqual(pick('   4:  F[2:OFF:Cycle: A]=(ON) ;').map(item => item[1]), ['Cycle: A']);
         assert.deepStrictEqual(pick('   5:  DO[7:OFF:]=ON ; DO[8]=OFF ; R[1]=GI[1: * ] ;'), []);
+        assert.deepStrictEqual(
+            pick('   6:  R[1]=GI[1:12:u8_JobNummer]+GI[4:0:16_10_XOffset]+GO[2:255:Target]+AI[1:-3.5:Temp] ;').map(item => [item[0], item[1]]),
+            [['GI[1]', 'u8_JobNummer'], ['GI[4]', '16_10_XOffset'], ['GO[2]', 'Target'], ['AI[1]', 'Temp']]
+        );
+        assert.deepStrictEqual(
+            pick('   7:  R[1]=GI[4:16_10_XOffset]+GI[2:0] ;').map(item => [item[0], item[1]]),
+            [['GI[4]', '16_10_XOffset']]
+        );
         assert.deepStrictEqual(pick('   6:  !DO[5:in a remark] ;'), []);
     });
 
