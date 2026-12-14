@@ -167,6 +167,22 @@
       {
         "command": "extension.updateDescriptionsFromLsFile",
         "title": "Update Descriptions from LS Comments"
+      },
+      {
+        "command": "extension.findWriteReferences",
+        "title": "Robot FTP: Find Writes / References"
+      },
+      {
+        "command": "extension.goToWriteOrRead",
+        "title": "Robot FTP: Go to Write / Read Access"
+      },
+      {
+        "command": "extension.previousReference",
+        "title": "Robot FTP: Go to Previous Usage"
+      },
+      {
+        "command": "extension.nextReference",
+        "title": "Robot FTP: Go to Next Usage"
       }
     ],
     "keybindings": [
@@ -175,6 +191,30 @@
         "key": "ctrl+shift+l",
         "mac": "cmd+shift+l",
         "when": "editorTextFocus"
+      },
+      {
+        "command": "extension.findWriteReferences",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "editorTextFocus && editorLangId == fanuctp"
+      },
+      {
+        "command": "extension.goToWriteOrRead",
+        "key": "ctrl+alt+g",
+        "mac": "cmd+alt+g",
+        "when": "editorTextFocus && editorLangId == fanuctp"
+      },
+      {
+        "command": "extension.previousReference",
+        "key": "ctrl+shift+f",
+        "mac": "cmd+shift+f",
+        "when": "editorTextFocus && editorLangId == fanuctp"
+      },
+      {
+        "command": "extension.nextReference",
+        "key": "ctrl+shift+g",
+        "mac": "cmd+shift+g",
+        "when": "editorTextFocus && editorLangId == fanuctp"
       }
     ],
     "colors": [
@@ -233,6 +273,16 @@
         },
         {
           "command": "extension.updateDescriptionsFromLsFile",
+          "when": "editorLangId == fanuctp",
+          "group": "fanucHelpers"
+        },
+        {
+          "command": "extension.findWriteReferences",
+          "when": "editorLangId == fanuctp",
+          "group": "fanucHelpers"
+        },
+        {
+          "command": "extension.goToWriteOrRead",
           "when": "editorLangId == fanuctp",
           "group": "fanucHelpers"
         }
