@@ -130,13 +130,17 @@ function findDescriptionKeys(lineText) {
     return results;
 }
 
-/** I/O keys carry a state before the comment in LS files: DO[17: * :Gripper Open], DO[1:ON :Clamp], DO[2:OFF:Clamp]. */
+/** Digital I/O keys carry ON/OFF/* before the comment: DO[17: * :Gripper Open], DO[1:ON :Clamp], DO[2:OFF:Clamp]. */
+/** Group/analog I/O keys carry a numeric value or * before the comment: GI[1:12:Job], GI[4:0:16_10_XOffset]. */
 const IO_STATE = /^\s*(?:ON|OFF|\*)\s*:(.*)$/i;
 const IO_STATE_ONLY = /^\s*(?:ON|OFF|\*)\s*$/i;
-const IO_TYPES = new Set(['DI', 'DO', 'RI', 'RO', 'AI', 'AO', 'GI', 'GO', 'UI', 'UO', 'F']);
+const NUMERIC_IO_STATE = /^\s*(?:\*|-?\d+(?:\.\d+)?)\s*:(.*)$/i;
+const NUMERIC_IO_STATE_ONLY = /^\s*(?:\*|-?\d+(?:\.\d+)?)\s*$/i;
+const DIGITAL_IO_TYPES = new Set(['DI', 'DO', 'RI', 'RO', 'UI', 'UO', 'F']);
+const NUMERIC_IO_TYPES = new Set(['GI', 'GO', 'AI', 'AO']);
 
 /**
- * Finds inline comments in one line of an LS file: R[10:Pick Number], DO[17: * :Gripper Open], GI[1:Part ID].
+ * Finds inline comments in one line of an LS file: R[10:Pick Number], DO[17: * :Gripper Open], GI[1:12:Part ID].
  * Remark lines are skipped. Returns [{ key, text, start, end }], where start..end (exclusive) covers "DO[...]".
  * Keys with an empty comment are skipped.
  */
@@ -150,12 +154,19 @@ function findInlineComments(lineText) {
     while ((match = pattern.exec(lineText)) !== null) {
         const type = match[1].toUpperCase();
         let content = match[3];
-        if (IO_TYPES.has(type)) {
+        if (DIGITAL_IO_TYPES.has(type)) {
             const state = IO_STATE.exec(content);
             if (state) {
                 content = state[1];
             } else if (IO_STATE_ONLY.test(content)) {
-                content = ''; // GI[1: * ]: a state and no comment
+                content = ''; // DO[1: * ]: a state and no comment
+            }
+        } else if (NUMERIC_IO_TYPES.has(type)) {
+            const state = NUMERIC_IO_STATE.exec(content);
+            if (state) {
+                content = state[1];
+            } else if (NUMERIC_IO_STATE_ONLY.test(content)) {
+                content = ''; // GI[1:0] or GI[1: * ]: a state and no comment
             }
         }
         const text = content.trim();
@@ -180,7 +191,7 @@ const MIN_CUT_OFF_LENGTH = 12;
 
 /** True when an inline comment agrees with a description: the same text, or a long comment the robot cut short. */
 function inlineCommentMatches(comment, description) {
-    if (typeof description !== 'string') {
+    if (typeof comment !== 'string' || typeof description !== 'string') {
         return false;
     }
     return description === comment || (comment.length >= MIN_CUT_OFF_LENGTH && description.startsWith(comment));
